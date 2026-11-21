@@ -1,11 +1,16 @@
-# Import os module to handle file paths and directories
 import os
-# Import sqlite3 module to connect and interact with the SQLite database
+import sys
 import sqlite3
 
-# Get the root folder path of the project by going up 3 levels from this file
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-# Join the root path with 'data' folder and 'attendance.db' file name
+# Check if the app is running as a standalone exe
+if getattr(sys, "frozen", False):
+    # Set base directory to the folder containing the exe file
+    BASE_DIR = os.path.dirname(sys.executable)
+else:
+    # Set base directory to the main project root during normal execution
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Define the database file path inside the 'data' folder
 DB_PATH = os.path.join(BASE_DIR, "data", "attendance.db")
 
 
