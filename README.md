@@ -27,20 +27,20 @@ python -m venv .venv
 .venv\Scripts\activate
 ```
 
-1. Gerekli kütüphaneleri yükleyin:
+2. Gerekli kütüphaneleri yükleyin:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-1. Uygulamayı başlatın:
-
-```bash
-python app/main.py
-```
-
-Örnek verileri eklemek için:
+İsteğe bağlı olarak, uygulamayı başlatmadan önce örnek verileri ekleyin:
 
 ```bash
 python seed_data.py
+```
+
+3. Uygulamayı başlatın:
+
+```bash
+python app/main.py
 ```
