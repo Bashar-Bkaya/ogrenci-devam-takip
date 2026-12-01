@@ -35,7 +35,7 @@ def seed_database():
     ]
 
     for code, name in courses:
-        add_course(code, name)
+        add_course(code, name, 14, 3)
 
     # 2. 20 Fake Turkish sample students
     students = [

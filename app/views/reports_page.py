@@ -47,14 +47,15 @@ class ReportsPage(QWidget):
 
         self.table = QTableWidget()
         self.table.verticalHeader().setVisible(False)
-        self.table.setColumnCount(8)
+        self.table.setColumnCount(9)
         self.table.setHorizontalHeaderLabels([
             "Öğrenci No",
             "Ad Soyad",
             "Ders",
-            "Toplam Ders",
+            "Planlanan Oturum",
             "Katılım (Present)",
             "Devamsızlık (Absent)",
+            "Devamsızlık Hakkı",
             "Devam Oranı (%)",
             "Durum",
         ])
@@ -100,32 +101,31 @@ class ReportsPage(QWidget):
         self.table.setRowCount(len(records))
 
         for row_idx, row in enumerate(records):
-            student_no, full_name, course_info, total, present, absent = row
+            student_no, full_name, course_info, total_sessions, present, absent, allowed_absences = row
 
-            percentage = round((present / total) * 100, 1) if total > 0 else 0
-            status_text = "Geçti" if percentage >= 70 else "Devamsızlıktan Kaldı"
+            recorded_sessions = present + absent
+            percentage = round((present / recorded_sessions) * 100, 1) if recorded_sessions > 0 else 0
+            status_text = "İyi Durumda" if absent <= allowed_absences else "Devamsızlıktan Kaldı"
 
             self.table.setItem(row_idx, 0, QTableWidgetItem(str(student_no)))
             self.table.setItem(row_idx, 1, QTableWidgetItem(str(full_name)))
             self.table.setItem(row_idx, 2, QTableWidgetItem(str(course_info)))
-            self.table.setItem(row_idx, 3, QTableWidgetItem(str(total)))
+            self.table.setItem(row_idx, 3, QTableWidgetItem(str(total_sessions)))
             self.table.setItem(row_idx, 4, QTableWidgetItem(str(present)))
             self.table.setItem(row_idx, 5, QTableWidgetItem(str(absent)))
-            self.table.setItem(row_idx, 7, QTableWidgetItem(status_text))
+            self.table.setItem(row_idx, 6, QTableWidgetItem(str(allowed_absences)))
 
             progress = QProgressBar()
             progress.setRange(0, 100)
             progress.setValue(round(percentage))
             progress.setFormat(f"%{percentage}")
 
-            self.table.setCellWidget(row_idx, 6, progress)
+            self.table.setCellWidget(row_idx, 7, progress)
 
-            if percentage >= 70:
-                status_text = "İyi Durumda"
+            if absent <= allowed_absences:
                 bg_color = QColor("#ccffcc")
                 text_color = QColor("#145a32")
             else:
-                status_text = "Devamsızlıktan Kaldı"
                 bg_color = QColor("#ffcccc")
                 text_color = QColor("#78281f")
 
@@ -133,7 +133,7 @@ class ReportsPage(QWidget):
             status_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             status_item.setBackground(bg_color)
             status_item.setForeground(text_color)
-            self.table.setItem(row_idx, 7, status_item)
+            self.table.setItem(row_idx, 8, status_item)
 
     def reset_filters(self):
         self.combo_student.setCurrentIndex(0)

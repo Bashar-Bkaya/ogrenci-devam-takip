@@ -28,12 +28,9 @@ def get_connection():
 
 # Function to create the 3 required tables if they don't exist
 def init_db():
-    # Open a connection to the database
     conn = get_connection()
-    # Create a cursor object to execute SQL commands
     cursor = conn.cursor()
 
-    # create 'students' table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS students (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -50,9 +47,22 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             course_code TEXT NOT NULL UNIQUE,
             course_name TEXT NOT NULL,
+            total_sessions INTEGER NOT NULL DEFAULT 14 CHECK(total_sessions > 0),
+            allowed_absences INTEGER NOT NULL DEFAULT 3 CHECK(allowed_absences >= 0),
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
     """)
+
+    cursor.execute("PRAGMA table_info(courses)")
+    course_columns = {row[1] for row in cursor.fetchall()}
+    if "total_sessions" not in course_columns:
+        cursor.execute(
+            "ALTER TABLE courses ADD COLUMN total_sessions INTEGER NOT NULL DEFAULT 14 CHECK(total_sessions > 0)"
+        )
+    if "allowed_absences" not in course_columns:
+        cursor.execute(
+            "ALTER TABLE courses ADD COLUMN allowed_absences INTEGER NOT NULL DEFAULT 3 CHECK(allowed_absences >= 0)"
+        )
 
     # create 'attendance' table
     cursor.execute("""

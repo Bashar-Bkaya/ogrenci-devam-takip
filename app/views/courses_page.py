@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QTableWidgetItem,
     QHeaderView,
     QMessageBox,
+    QSpinBox,
 )
 from PyQt6.QtCore import Qt
 from database.course_repo import add_course, get_all_courses, update_course, delete_course
@@ -37,8 +38,22 @@ class CoursesPage(QWidget):
         self.input_course_name = QLineEdit()
         self.input_course_name.setPlaceholderText("Ders Adı")
 
+        self.input_total_sessions = QSpinBox()
+        self.input_total_sessions.setRange(1, 9999)
+        self.input_total_sessions.setValue(14)
+        self.input_total_sessions.setPrefix("Oturum: ")
+        self.input_total_sessions.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.input_allowed_absences = QSpinBox()
+        self.input_allowed_absences.setRange(0, 9999)
+        self.input_allowed_absences.setValue(3)
+        self.input_allowed_absences.setPrefix("Devamsızlık hakkı: ")
+        self.input_allowed_absences.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         form_layout.addWidget(self.input_course_code)
         form_layout.addWidget(self.input_course_name)
+        form_layout.addWidget(self.input_total_sessions)
+        form_layout.addWidget(self.input_allowed_absences)
         main_layout.addLayout(form_layout)
 
         # Action Buttons Layout
@@ -74,8 +89,14 @@ class CoursesPage(QWidget):
         self.table = QTableWidget()
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
-        self.table.setColumnCount(3)
-        self.table.setHorizontalHeaderLabels(["ID", "Ders Kodu", "Ders Adı"])
+        self.table.setColumnCount(5)
+        self.table.setHorizontalHeaderLabels([
+            "ID",
+            "Ders Kodu",
+            "Ders Adı",
+            "Toplam Oturum",
+            "Devamsızlık Hakkı",
+        ])
 
         self.table.setColumnHidden(0, True)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
@@ -106,6 +127,8 @@ class CoursesPage(QWidget):
         self.selected_course_id = int(self.table.item(row, 0).text())
         self.input_course_code.setText(self.table.item(row, 1).text())
         self.input_course_name.setText(self.table.item(row, 2).text())
+        self.input_total_sessions.setValue(int(self.table.item(row, 3).text()))
+        self.input_allowed_absences.setValue(int(self.table.item(row, 4).text()))
 
     def handle_add(self):
         # Validate and uppercase course code
@@ -120,8 +143,17 @@ class CoursesPage(QWidget):
             QMessageBox.warning(self, "Uyarı", validated_course_name)
             return
 
+        if self.input_allowed_absences.value() > self.input_total_sessions.value():
+            QMessageBox.warning(self, "Uyarı", "Devamsızlık hakkı toplam oturum sayısından fazla olamaz!")
+            return
+
         # Insert validated course record into database
-        is_saved, feedback_message = add_course(formatted_course_code, validated_course_name)
+        is_saved, feedback_message = add_course(
+            formatted_course_code,
+            validated_course_name,
+            self.input_total_sessions.value(),
+            self.input_allowed_absences.value(),
+        )
         if is_saved:
             self.clear_form()
             self.load_courses()
@@ -145,9 +177,17 @@ class CoursesPage(QWidget):
             QMessageBox.warning(self, "Uyarı", validated_course_name)
             return
 
+        if self.input_allowed_absences.value() > self.input_total_sessions.value():
+            QMessageBox.warning(self, "Uyarı", "Devamsızlık hakkı toplam oturum sayısından fazla olamaz!")
+            return
+
         # Update existing course record in database
         is_updated, feedback_message = update_course(
-            self.selected_course_id, formatted_course_code, validated_course_name
+            self.selected_course_id,
+            formatted_course_code,
+            validated_course_name,
+            self.input_total_sessions.value(),
+            self.input_allowed_absences.value(),
         )
         if is_updated:
             self.clear_form()
@@ -175,4 +215,6 @@ class CoursesPage(QWidget):
         self.selected_course_id = None
         self.input_course_code.clear()
         self.input_course_name.clear()
+        self.input_total_sessions.setValue(14)
+        self.input_allowed_absences.setValue(3)
         self.table.clearSelection()

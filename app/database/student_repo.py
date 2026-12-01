@@ -20,13 +20,9 @@ def add_student(student_no, first_name, last_name):
 
 # Function to fetch all students or filter them by search text
 def get_all_students(search_text=""):
-    # Open database connection
     conn = get_connection()
-    # Create cursor
     cursor = conn.cursor()
-    # Check if the user typed something in the search bar
     if search_text:
-        # SQL query to search across student_no, first_name, and last_name
         query = """
             SELECT id, student_no, first_name, last_name 
             FROM students 
@@ -40,12 +36,8 @@ def get_all_students(search_text=""):
     else:
         # If search bar is empty, fetch all students ordered by newest first
         cursor.execute("SELECT id, student_no, first_name, last_name FROM students ORDER BY id DESC")
-
-    # Fetch all matching rows as a list of tuples
     rows = cursor.fetchall()
-    # Close connection
     conn.close()
-    # Return the list of students
     return rows
 
 
@@ -65,9 +57,7 @@ def update_student(student_id, student_no, first_name, last_name):
             """,
             (student_no, first_name, last_name, student_id),
         )
-        # Save changes
         conn.commit()
-        # Return success status and message
         return True, "Öğrenci bilgileri güncellendi."
     except sqlite3.IntegrityError:
         # Handle error if the new student_no already belongs to another student
@@ -79,15 +69,9 @@ def update_student(student_id, student_no, first_name, last_name):
 
 # Function to delete a student by their ID
 def delete_student(student_id):
-    # Open database connection
     conn = get_connection()
-    # Create cursor
     cursor = conn.cursor()
-    # Delete the student row with the matching ID
     cursor.execute("DELETE FROM students WHERE id = ?", (student_id,))
-    # Save changes
     conn.commit()
-    # Close connection
     conn.close()
-    # Return success status and message
     return True, "Öğrenci silindi."

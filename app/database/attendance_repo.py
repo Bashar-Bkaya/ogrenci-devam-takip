@@ -103,9 +103,7 @@ def get_recent_attendance(limit=5):
     
 
 def get_attendance_summary(student_id=None, course_id=None):
-    # Open database connection
     conn = get_connection()
-    # Create cursor
     cursor = conn.cursor()
 
     query = """
@@ -113,9 +111,10 @@ def get_attendance_summary(student_id=None, course_id=None):
             s.student_no,
             s.first_name || ' ' || s.last_name AS full_name,
             c.course_code || ' - ' || c.course_name AS course_info,
-            (SELECT COUNT(DISTINCT a2.attendance_date) FROM attendance a2 WHERE a2.course_id = c.id) AS total_classes,
+            c.total_sessions,
             SUM(CASE WHEN a.status = 'Present' THEN 1 ELSE 0 END) AS present_count,
-            SUM(CASE WHEN a.status = 'Absent' THEN 1 ELSE 0 END) AS absent_count
+            SUM(CASE WHEN a.status = 'Absent' THEN 1 ELSE 0 END) AS absent_count,
+            c.allowed_absences
         FROM attendance a
         JOIN students s ON a.student_id = s.id
         JOIN courses c ON a.course_id = c.id
@@ -132,7 +131,7 @@ def get_attendance_summary(student_id=None, course_id=None):
         params.append(course_id)
 
     query += """
-        GROUP BY s.id, c.id
+        GROUP BY s.id, c.id, c.total_sessions, c.allowed_absences
         ORDER BY s.student_no, c.course_code
     """
 

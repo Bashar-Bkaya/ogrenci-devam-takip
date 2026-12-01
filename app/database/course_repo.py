@@ -4,13 +4,19 @@ from database.connection import get_connection
 
 
 # Function to insert a new course into the database
-def add_course(course_code, course_name):
+def add_course(course_code, course_name, total_sessions, allowed_absences):
+    if allowed_absences > total_sessions:
+        return False, "Devamsızlık hakkı toplam oturum sayısından fazla olamaz!"
+
     conn = get_connection()
     cursor = conn.cursor()
     try:
         cursor.execute(
-            "INSERT INTO courses (course_code, course_name) VALUES (?, ?)",
-            (course_code, course_name),
+            """
+            INSERT INTO courses (course_code, course_name, total_sessions, allowed_absences)
+            VALUES (?, ?, ?, ?)
+            """,
+            (course_code, course_name, total_sessions, allowed_absences),
         )
         conn.commit()
         return True, "Ders başarıyla eklendi."
@@ -26,7 +32,7 @@ def get_all_courses(search_text=""):
 
     if search_text:
         query = """
-            SELECT id, course_code, course_name 
+            SELECT id, course_code, course_name, total_sessions, allowed_absences
             FROM courses 
             WHERE course_code LIKE ? OR course_name LIKE ?
             ORDER BY id DESC
@@ -34,7 +40,13 @@ def get_all_courses(search_text=""):
         pattern = f"%{search_text}%"
         cursor.execute(query, (pattern, pattern))
     else:
-        cursor.execute("SELECT id, course_code, course_name FROM courses ORDER BY id DESC")
+        cursor.execute(
+            """
+            SELECT id, course_code, course_name, total_sessions, allowed_absences
+            FROM courses
+            ORDER BY id DESC
+            """
+        )
 
     rows = cursor.fetchall()
     conn.close()
@@ -42,7 +54,10 @@ def get_all_courses(search_text=""):
 
 
 # Function to update an existing course
-def update_course(course_id, course_code, course_name):
+def update_course(course_id, course_code, course_name, total_sessions, allowed_absences):
+    if allowed_absences > total_sessions:
+        return False, "Devamsızlık hakkı toplam oturum sayısından fazla olamaz!"
+
     # Open database connection
     conn = get_connection()
     # Create cursor
@@ -52,14 +67,12 @@ def update_course(course_id, course_code, course_name):
         cursor.execute(
             """
             UPDATE courses 
-            SET course_code = ?, course_name = ? 
+            SET course_code = ?, course_name = ?, total_sessions = ?, allowed_absences = ?
             WHERE id = ?
             """,
-            (course_code, course_name, course_id),
+            (course_code, course_name, total_sessions, allowed_absences, course_id),
         )
-        # Save changes
         conn.commit()
-        # Return success status and message
         return True, "Ders bilgileri güncellendi."
     except sqlite3.IntegrityError:
         # Handle duplicate course_code error
@@ -71,15 +84,9 @@ def update_course(course_id, course_code, course_name):
 
 # Function to delete a course by its ID
 def delete_course(course_id):
-    # Open database connection
     conn = get_connection()
-    # Create cursor
     cursor = conn.cursor()
-    # Delete the course row with the matching ID
     cursor.execute("DELETE FROM courses WHERE id = ?", (course_id,))
-    # Save changes
     conn.commit()
-    # Close connection
     conn.close()
-    # Return success status and message
     return True, "Ders silindi."
