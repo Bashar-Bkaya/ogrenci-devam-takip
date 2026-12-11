@@ -1,30 +1,32 @@
 from PyQt6.QtWidgets import (
-    QMainWindow,
-    QWidget,
     QHBoxLayout,
-    QVBoxLayout,
+    QMainWindow,
     QPushButton,
     QStackedWidget,
+    QVBoxLayout,
+    QWidget,
 )
-from PyQt6.QtCore import Qt
 
-from views.students_page import StudentsPage
-from views.courses_page import CoursesPage
 from views.attendance_page import AttendancePage
+from views.courses_page import CoursesPage
 from views.dashboard_page import DashboardPage
 from views.reports_page import ReportsPage
+from views.students_page import StudentsPage
+
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    """Primary application window hosting the sidebar navigation and page stack."""
+
+    def __init__(self) -> None:
         super().__init__()
 
         self.setWindowTitle("Öğrenci Devam Takip Otomasyonu")
         self.resize(1000, 650)
 
-        # Create central widget and main horizontal layout
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         main_layout = QHBoxLayout(central_widget)
+
         sidebar_widget = QWidget()
         sidebar_widget.setObjectName("sidebar")
         sidebar_widget.setFixedWidth(210)
@@ -32,7 +34,6 @@ class MainWindow(QMainWindow):
         sidebar_layout.setContentsMargins(10, 15, 10, 15)
         sidebar_layout.setSpacing(8)
 
-        # Sidebar buttons list
         self.nav_buttons = [
             QPushButton("Dashboard"),
             QPushButton("Öğrenciler"),
@@ -47,7 +48,6 @@ class MainWindow(QMainWindow):
 
         sidebar_layout.addStretch()
 
-        # Stacked content area
         self.pages_stack = QStackedWidget()
         self.pages_stack.addWidget(DashboardPage())
         self.pages_stack.addWidget(StudentsPage())
@@ -58,10 +58,10 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(sidebar_widget)
         main_layout.addWidget(self.pages_stack)
 
-        # Set first page (Dashboard) as active by default
         self.switch_page(0)
 
-    def switch_page(self, index):
+    def switch_page(self, index: int) -> None:
+        """Switch the active stacked page and highlight its sidebar button."""
         self.pages_stack.setCurrentIndex(index)
         for i, btn in enumerate(self.nav_buttons):
             btn.setProperty("active", "true" if i == index else "false")
