@@ -1,20 +1,19 @@
 import os
-import sys
 import random
+import sys
 
-# Add the 'app' directory to Python path
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "app"))
 
-from database.connection import init_db
-from database.student_repo import add_student, get_all_students
-from database.course_repo import add_course, get_all_courses
 from database.attendance_repo import add_attendance
+from database.connection import init_db
+from database.course_repo import add_course, get_all_courses
+from database.student_repo import add_student, get_all_students
 
 
-def seed_database():
+def seed_database() -> None:
+    """Populate the SQLite database with deterministic sample courses, students, and attendance."""
     init_db()
 
-    # 1. Realistic courses from the department schedule (16 courses)
     courses = [
         ("YZM-74410", "Yapay Zeka Ajanları ve Çok Modlu Sistemler"),
         ("YZM-74415", "Veri Bilimi İçin Python İle Programlama"),
@@ -34,10 +33,8 @@ def seed_database():
         ("YZM-44039", "Veri Madenciliği"),
     ]
 
-    for code, name in courses:
-        add_course(code, name, 14, 3)
+    added_courses = sum(1 for code, name in courses if add_course(code, name, 14, 3)[0])
 
-    # 2. 20 Fake Turkish sample students
     students = [
         ("20261001", "Burak", "Yıldız"),
         ("20261002", "Elif", "Korkmaz"),
@@ -61,19 +58,16 @@ def seed_database():
         ("20261020", "Serkan", "Tekin"),
     ]
 
-    for no, first, last in students:
-        add_student(no, first, last)
+    added_students = sum(1 for no, first, last in students if add_student(no, first, last)[0])
 
     all_students = get_all_students()
     all_courses = get_all_courses()
-
     if not all_students or not all_courses:
         return
 
-    s_map = {s[1]: s[0] for s in all_students}
-    c_map = {c[1]: c[0] for c in all_courses}
+    student_map = {s[1]: s[0] for s in all_students}
+    course_map = {c[1]: c[0] for c in all_courses}
 
-    # 3. Distribute students realistically across 6 active courses
     enrollments = {
         "YZM-44001": ["20261001", "20261002", "20261003", "20261004", "20261005", "20261006", "20261007"],
         "YZM-44003": ["20261001", "20261003", "20261008", "20261009", "20261010", "20261011"],
@@ -83,37 +77,35 @@ def seed_database():
         "YZM-44039": ["20261007", "20261008", "20261011", "20261014", "20261017", "20261020"],
     }
 
-    # Fixed seed so generated attendance looks realistic and balanced (good, warning, risk)
     random.seed(42)
 
     dates_by_course = {
         "YZM-44001": ["2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"],
         "YZM-44003": ["2026-10-20", "2026-10-27", "2026-11-03", "2026-11-10", "2026-11-17"],
-        "YZM-44051": ["2026-10-21", "2026-10-28", "2026-11-04"],  # Early semester (3 sessions -> Yellow risk)
+        "YZM-44051": ["2026-10-21", "2026-10-28", "2026-11-04"],
         "YZM-74415": ["2026-10-22", "2026-11-05", "2026-11-12", "2026-11-19"],
         "YZM-74419": ["2026-10-23", "2026-11-06", "2026-11-13", "2026-11-20"],
-        "YZM-44039": ["2026-10-29", "2026-11-12"],  # Early semester (2 sessions)
+        "YZM-44039": ["2026-10-29", "2026-11-12"],
     }
 
-    # Students who will intentionally have high absence for testing Red status
     high_absence_students = {"20261003", "20261010", "20261016", "20261019"}
 
-    added_count = 0
+    added_attendance = 0
     for course_code, student_nos in enrollments.items():
-        c_id = c_map[course_code]
+        course_id = course_map[course_code]
         for date_str in dates_by_course[course_code]:
-            for s_no in student_nos:
-                s_id = s_map[s_no]
-                if s_no in high_absence_students:
-                    status = "Present" if random.random() < 0.30 else "Absent"
-                else:
-                    status = "Present" if random.random() < 0.85 else "Absent"
+            for student_no in student_nos:
+                student_id = student_map[student_no]
+                present_prob = 0.30 if student_no in high_absence_students else 0.85
+                status = "Present" if random.random() < present_prob else "Absent"
 
-                ok, _ = add_attendance(s_id, c_id, date_str, status)
-                if ok:
-                    added_count += 1
+                if add_attendance(student_id, course_id, date_str, status)[0]:
+                    added_attendance += 1
 
-    print(f"Başarıyla eklendi: {len(courses)} Ders, {len(students)} Öğrenci, {added_count} Yoklama Kaydı!")
+    print(
+        f"Başarıyla eklendi: {added_courses} Ders, {added_students} Öğrenci, "
+        f"{added_attendance} Yoklama Kaydı!"
+    )
 
 
 if __name__ == "__main__":

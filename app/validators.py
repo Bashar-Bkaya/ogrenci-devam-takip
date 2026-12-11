@@ -1,6 +1,17 @@
 import re
 
-def validate_student_no(student_no):
+
+def _turkish_capitalize(word: str) -> str:
+    """Capitalize a word while respecting Turkish dotted/dotless I rules."""
+    if not word:
+        return ""
+    first = "İ" if word[0] == "i" else ("I" if word[0] == "ı" else word[0].upper())
+    rest = word[1:].replace("I", "ı").replace("İ", "i").lower()
+    return first + rest
+
+
+def validate_student_no(student_no: str) -> tuple[bool, str]:
+    """Validate that a student number contains 4 to 15 digits."""
     student_no = student_no.strip()
     if not student_no:
         return False, "Öğrenci numarası boş bırakılamaz!"
@@ -11,7 +22,8 @@ def validate_student_no(student_no):
     return True, student_no
 
 
-def validate_person_name(name, field_label="Ad"):
+def validate_person_name(name: str, field_label: str = "Ad") -> tuple[bool, str]:
+    """Validate and title-case a student's first or last name."""
     name = name.strip()
     if not name:
         return False, f"{field_label} alanı boş bırakılamaz!"
@@ -19,10 +31,12 @@ def validate_person_name(name, field_label="Ad"):
         return False, f"{field_label} en az 2 karakter olmalıdır!"
     if not re.match(r"^[a-zA-ZçğıöşüÇĞİÖŞÜ\s]+$", name):
         return False, f"{field_label} sadece harf içermelidir (özel karakter veya tırnak kullanılamaz)!"
-    formatted_name = " ".join(word.capitalize() for word in name.split())
+    formatted_name = " ".join(_turkish_capitalize(word) for word in name.split())
     return True, formatted_name
 
-def validate_course_code(code):
+
+def validate_course_code(code: str) -> tuple[bool, str]:
+    """Validate and uppercase a course code (2-15 alphanumeric/hyphen characters)."""
     code = code.strip().upper()
     if not code:
         return False, "Ders kodu boş bırakılamaz!"
@@ -33,7 +47,8 @@ def validate_course_code(code):
     return True, code
 
 
-def validate_course_name(name):
+def validate_course_name(name: str) -> tuple[bool, str]:
+    """Validate a course name (minimum 3 allowed characters)."""
     name = name.strip()
     if not name:
         return False, "Ders adı boş bırakılamaz!"
