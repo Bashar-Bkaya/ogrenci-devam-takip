@@ -15,11 +15,13 @@ from views.reports_page import ReportsPage
 
 
 class AttendanceLimitTest(unittest.TestCase):
+    """Tests for legacy schema migration and absence limit status evaluation."""
+
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         cls.app = QApplication.instance() or QApplication([])
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.original_db_path = connection.DB_PATH
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
@@ -43,19 +45,18 @@ class AttendanceLimitTest(unittest.TestCase):
         db.close()
         connection.init_db()
 
-    def test_existing_courses_get_default_absence_limits(self):
+    def test_existing_courses_get_default_absence_limits(self) -> None:
         course = get_all_courses()[0]
-
         self.assertEqual(course[3:], (14, 3))
 
-    def test_report_only_marks_student_over_the_absence_limit(self):
+    def test_report_only_marks_student_over_the_absence_limit(self) -> None:
         self.assertEqual(self._report_status_for_absences(3), "İyi Durumda")
         self.assertEqual(
             self._report_status_for_absences(4),
             "Devamsızlıktan Kaldı",
         )
 
-    def _report_status_for_absences(self, absence_count):
+    def _report_status_for_absences(self, absence_count: int) -> str:
         add_student(f"1234567{absence_count}", "Test", "Student")
         student_id = get_all_students()[0][0]
         course_id = get_all_courses()[0][0]
